@@ -6,9 +6,9 @@ services:
     build: ./api
     container_name: time-api
     ports:
-      - "5555:5555" # Пробрасываем порт для доступа с хоста (опционально)
+      - "5555:5555"
     volumes:
-      - db_data:/usr/src/app/data # Том для хранения файла SQLite
+      - db_data:/usr/src/app/data
     networks:
       - time-network
     restart: unless-stopped
@@ -18,35 +18,31 @@ services:
     build: ./frontend
     container_name: time-frontend
     ports:
-      - "8954:80" # Пробрасываем порт 8954 хоста на 80 порт контейнера
+      - "8954:80"
     depends_on:
       - api
     networks:
       - time-network
     restart: unless-stopped
 
-  # 3. Сервис Adminer (Третий компонент для управления БД)
-  adminer:
-    image: adminer:latest
-    container_name: time-adminer
+  # 3. Сервис sqlite-web (вместо Adminer)
+  sqlite-web:
+    image: coleifer/sqlite-web:latest
+    container_name: time-sqlite-web
     ports:
-      - "8080:8080" # Доступ к Adminer по адресу http://localhost:8080
-    environment:
-      ADMINER_DEFAULT_SERVER: sqlite
-      # Путь к файлу БД внутри контейнера Adminer. 
-      # Мы монтируем тот же том, что и для API, чтобы Adminer видел файл timeapp.db
-      ADMINER_DEFAULT_DB: /db/timeapp.db
+      - "8080:8080"
     volumes:
-      - db_data:/db # Монтируем тот же том, но в другую директорию
+      - db_data:/data
+    environment:
+      - SQLITE_DATABASE=timeapp.db
+    command: sqlite_web /data/timeapp.db --host 0.0.0.0 --port 8080
     networks:
       - time-network
     restart: unless-stopped
 
-# Определяем том для постоянного хранения данных SQLite
 volumes:
   db_data:
 
-# Определяем общую сеть для взаимодействия контейнеров
 networks:
   time-network:
     driver: bridge
